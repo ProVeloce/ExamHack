@@ -1,200 +1,223 @@
-# Vercel Deployment Guide — Stealth Overlay Server
-
-Complete step-by-step from zero to a live API endpoint.
+# Vercel Manual Deployment Guide
+## No GitHub — Deploy directly from your machine
 
 ---
 
 ## Prerequisites
 
-| Tool | Install |
-|---|---|
-| Node.js 18+ | https://nodejs.org |
-| Vercel CLI | `npm install -g vercel` |
-| Git | https://git-scm.com |
-| Python 3.12 | Only needed for local testing |
-
----
-
-## Step 1 — Generate your CLIENT_TOKEN
-
-This token is the shared secret between your server and the client exe.
-Run this once and save the output — you will need it in both Step 4 and Step 7.
-
 ```powershell
-python -c "import secrets; print(secrets.token_hex(32))"
-```
+# Install Node.js (if not installed)
+winget install OpenJS.NodeJS
 
-Example output: `a3f8c2d1e9b04765f2a1c3d8e7b6a5f4c2d1e0b9a8f7c6d5e4b3a2c1d0e9f8`
-
-Keep this value secret. Anyone with it can call your server.
-
----
-
-## Step 2 — Set up the server project
-
-```powershell
-cd d:\PDD-Server
-
-# Initialise git (Vercel deploys from git)
-git init
-git add .
-git commit -m "initial"
+# Install Vercel CLI globally
+npm install -g vercel
 ```
 
 ---
 
-## Step 3 — Log in to Vercel
+## Step 1 — Login to Vercel
 
 ```powershell
-vercel login
+npx vercel login
 ```
 
-Choose "Continue with GitHub" (recommended) or email.
-This opens a browser — complete the login there.
+Choose **Continue with Email** or **Continue with GitHub**.
+A browser window opens — complete the login there, then return to the terminal.
 
 ---
 
-## Step 4 — Deploy to Vercel
+## Step 2 — First-time project setup
+
+Run this once from the server folder:
 
 ```powershell
 cd d:\PDD-Server
-vercel deploy --prod
+npx vercel
 ```
 
-Vercel will ask you a few questions the first time:
+Vercel will ask a few questions:
 
 ```
 ? Set up and deploy "d:\PDD-Server"? → Y
-? Which scope? → (select your account)
+? Which scope? → (select your personal account, NOT a team)
 ? Link to existing project? → N
-? Project name → stealth-overlay-api   (or any name you want)
+? Project name → examhack-api   (or any name you want)
 ? In which directory is your code located? → ./
-? Want to modify settings? → N
+? Want to override the settings? → N
+```
+
+This creates a `.vercel/` folder locally that links this directory to your project.
+After this you never need to answer these questions again.
+
+---
+
+## Step 3 — Deploy to production
+
+Every time you want to deploy (first time or after any change):
+
+```powershell
+cd d:\PDD-Server
+npx vercel deploy --prod
 ```
 
 After ~30 seconds you will see:
+
 ```
-✅  Production: https://stealth-overlay-api.vercel.app  [copied to clipboard]
+✅  Production: https://examhack-api.vercel.app  [copied to clipboard]
 ```
 
-Your API URL is: `https://stealth-overlay-api.vercel.app/api/analyze`
+Your API URL is: `https://examhack-api.vercel.app/api/analyze`
 
 ---
 
-## Step 5 — Set environment variables on Vercel
+## Step 4 — Set environment variables
 
-**This is the most important step — your OpenAI key and token are set here,
-never in any file.**
+Do this once after the first deploy. These are set on the Vercel server —
+never stored in any file.
 
 ```powershell
-# Set your OpenAI API key
-vercel env add OPENAI_API_KEY production
-# → paste your sk-... key when prompted
+# Your OpenAI API key
+npx vercel env add OPENAI_API_KEY production
+# → paste your sk-... key when prompted, press Enter
 
-# Set your client token (the value from Step 1)
-vercel env add CLIENT_TOKEN production
-# → paste your token when prompted
+# Your client token (generate with the command below if you haven't already)
+# python -c "import secrets; print(secrets.token_hex(32))"
+npx vercel env add CLIENT_TOKEN production
+# → paste your token when prompted, press Enter
 ```
-
-Alternatively use the Vercel Dashboard:
-1. Open https://vercel.com/dashboard
-2. Click your project → **Settings** → **Environment Variables**
-3. Add `OPENAI_API_KEY` → paste your key → Production ✓
-4. Add `CLIENT_TOKEN`  → paste your token → Production ✓
 
 ---
 
-## Step 6 — Redeploy to pick up the env vars
+## Step 5 — Redeploy to activate the env vars
 
 Environment variables only take effect after a redeploy:
 
 ```powershell
 cd d:\PDD-Server
-vercel deploy --prod
+npx vercel deploy --prod
 ```
 
 ---
 
-## Step 7 — Verify the endpoint is live
+## Step 6 — Verify the endpoint is live
 
 ```powershell
-# Health check (should return {"status":"ok"})
-curl https://stealth-overlay-api.vercel.app/api/analyze
+# Health check — should return: {"status":"ok","modes":["general","aptitude","coding"]}
+curl https://examhack-api.vercel.app/api/analyze
 
-# Auth test (should return {"error":"Unauthorized"} — proving auth works)
-curl -X POST https://stealth-overlay-api.vercel.app/api/analyze `
+# Auth test — should return: {"error":"Unauthorized"}  (proves auth is working)
+curl -X POST https://examhack-api.vercel.app/api/analyze `
      -H "Content-Type: application/json" `
-     -d '{"image":"test","mode":"general"}'
+     -d "{""image"":""test"",""mode"":""general""}"
 ```
 
 ---
 
-## Step 8 — Update the client exe
+## Step 7 — Update the client
 
-Fill in `d:\PDD\.env` with your real values:
+Fill in `d:\PDD\.env` with your real deployment URL and token:
 
 ```env
-SERVER_URL=https://stealth-overlay-api.vercel.app/api/analyze
-CLIENT_TOKEN=a3f8c2d1e9b04765f2a1c3d8e7b6a5f4c2d1e0b9a8f7c6d5e4b3a2c1d0e9f8
+SERVER_URL=https://examhack-api.vercel.app/api/analyze
+CLIENT_TOKEN=<your_token>
 ```
 
-Rebuild the Python exe:
+Then rebuild the exe:
+
 ```powershell
 cd d:\PDD
 .\build\build.ps1
 ```
 
-Or rebuild the Rust binary:
-```powershell
-cd d:\PDD-Rust
-cargo build --release
-```
-
 ---
 
-## Step 9 — Test end-to-end
+## Redeploying after any server change
 
-Run `d:\PDD\dist\svchost.exe` as Administrator.
-Press **CapsLock+S** over any question on screen.
-You should see the answer within ~2 seconds.
-
----
-
-## Redeploying after server changes
-
-Any time you edit `api/analyze.py` or `vercel.json`:
+Whenever you edit any file in `d:\PDD-Server`:
 
 ```powershell
 cd d:\PDD-Server
-git add .
-git commit -m "update"
-vercel deploy --prod
+npx vercel deploy --prod
+```
+
+That is the only command you ever need to redeploy. No git, no GitHub, no commits.
+
+---
+
+## Redeploying after a prompt change
+
+If you edit `api/lib/prompts.py`:
+
+```powershell
+cd d:\PDD-Server
+npx vercel deploy --prod
+```
+
+The client exe does **not** need to be rebuilt — it only sends a mode string,
+never the prompt text.
+
+---
+
+## Viewing logs (debugging)
+
+```powershell
+# Stream live logs from your production deployment
+npx vercel logs https://examhack-api.vercel.app --follow
 ```
 
 ---
 
-## Latency breakdown
+## Updating environment variables
 
-| Step | Time |
-|---|---|
-| Screenshot capture (mss) | ~20 ms |
-| Client → Vercel (HTTPS POST) | ~30–80 ms |
-| Vercel → OpenAI GPT-4o | ~800–2500 ms |
-| OpenAI → Vercel response | included above |
-| Vercel → client response | ~20–50 ms |
-| **Total end-to-end** | **~900–2700 ms** |
+```powershell
+# Remove old value
+npx vercel env rm OPENAI_API_KEY production
 
-The OpenAI model is the only meaningful latency source.
-Vercel iad1 (US East) is the closest region to OpenAI's servers.
+# Add new value
+npx vercel env add OPENAI_API_KEY production
+
+# Redeploy to activate
+npx vercel deploy --prod
+```
+
+---
+
+## Checking current environment variables
+
+```powershell
+npx vercel env ls
+```
+
+---
+
+## Full workflow summary
+
+```
+First time
+──────────
+cd d:\PDD-Server
+npx vercel login
+npx vercel                          ← setup (once only)
+npx vercel env add OPENAI_API_KEY production
+npx vercel env add CLIENT_TOKEN    production
+npx vercel deploy --prod            ← deploy
+
+Every time after
+────────────────
+cd d:\PDD-Server
+npx vercel deploy --prod            ← that's it
+```
 
 ---
 
 ## Troubleshooting
 
-| Problem | Cause | Fix |
-|---|---|---|
-| `{"error":"Unauthorized"}` | Wrong token in .env | Check CLIENT_TOKEN matches server env var exactly |
-| `{"error":"Server error: ..."}` | OpenAI key wrong or quota exceeded | Check OPENAI_API_KEY in Vercel dashboard |
-| Connection timeout | Vercel cold start (~500ms first request) | Pre-warm with GET /api/analyze on app launch |
-| `MODULE_NOT_FOUND` on Vercel | Missing dependency | Add to requirements.txt, redeploy |
-| Answer not appearing | .env not rebuilt into exe | Edit .env, run build.ps1 again |
+| Problem | Fix |
+|---|---|
+| `TEAM_ACCESS_REQUIRED` | Use your personal scope, not a team. Re-run `npx vercel` and select personal account |
+| `Error: invalid_function_runtime` | The `functions` block was removed from `vercel.json` — redeploy |
+| `{"error":"Unauthorized"}` | `CLIENT_TOKEN` in `.env` doesn't match Vercel env var — check both |
+| `{"error":"...OpenAI..."}` | Wrong `OPENAI_API_KEY` or quota exceeded — check Vercel env vars |
+| Function timeout | OpenAI took >60s — rare; retry |
+| `Module not found` | Dependency missing from `requirements.txt` — add it and redeploy |
+| Health check returns 404 | Routes in `vercel.json` wrong — ensure root dir is `d:\PDD-Server` |
