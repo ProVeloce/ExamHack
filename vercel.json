@@ -3,6 +3,11 @@
   "regions": ["iad1"],
   "routes": [
     {
+      "src":     "/api/license/(.*)",
+      "dest":    "/api/license.py",
+      "methods": ["POST", "GET"]
+    },
+    {
       "src":     "/(.*)",
       "dest":    "/index.py",
       "methods": ["POST", "GET"]
