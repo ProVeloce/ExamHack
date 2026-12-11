@@ -3,19 +3,14 @@
   "regions": ["iad1"],
   "routes": [
     {
-      "src":     "/api/analyze",
-      "dest":    "/api/analyze.py",
+      "src":     "/(.*)",
+      "dest":    "/index.py",
       "methods": ["POST", "GET"]
-    },
-    {
-      "src":    "/(.*)",
-      "status": 404,
-      "dest":   "/api/analyze.py"
     }
   ],
   "headers": [
     {
-      "source": "/api/(.*)",
+      "source": "/(.*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options",        "value": "DENY" },
